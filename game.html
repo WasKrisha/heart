@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Catch the Hearts ❤️</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #ffe6f0, #ff99cc);
+      font-family: 'Segoe UI', sans-serif;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #basket {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 50px;
+      background: linear-gradient(145deg, #ff4d88, #cc0052);
+      border-radius: 25px;
+      box-shadow: 0 8px 15px rgba(255, 51, 102, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .heart {
+      position: absolute;
+      top: -40px;
+      font-size: 2rem;
+      filter: drop-shadow(0 3px 5px rgba(0,0,0,0.3));
+      animation: fall linear;
+    }
+    @keyframes fall {
+      from { transform: translateY(-50px) rotate(0deg); }
+      to { transform: translateY(110vh) rotate(360deg); }
+    }
+    #score-display, #level-display {
+      position: absolute;
+      top: 20px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #cc0052;
+      text-shadow: 0 3px 6px rgba(0,0,0,0.2);
+    }
+    #score-display { left: 20px; }
+    #level-display { right: 20px; }
+    .popup {
+      position: absolute;
+      color: #ff4d88;
+      font-size: 1.5rem;
+      font-weight: bold;
+      animation: rise 1s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes rise {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-40px) scale(1.2); }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="basket">🧺</div>
+    <div id="score-display">❤️ 0</div>
+    <div id="level-display">⭐ Level 1</div>
+  </div>
+
+  <script>
+    let score = 0;
+    let level = 1;
+    let fallSpeed = 4000; // ms
+    let spawnRate = 1500; // ms
+    let gameActive = true;
+
+    const gameContainer = document.getElementById("game-container");
+    const basket = document.getElementById("basket");
+    const scoreDisplay = document.getElementById("score-display");
+    const levelDisplay = document.getElementById("level-display");
+    let basketPosition = 50;
+
+    // Keyboard controls
+    document.addEventListener("keydown", (e) => {
+      if (!gameActive) return;
+      if (e.key === "ArrowLeft" && basketPosition > 2) basketPosition -= 4;
+      if (e.key === "ArrowRight" && basketPosition < 98) basketPosition += 4;
+      basket.style.left = basketPosition + "%";
+    });
+
+    // Mouse/touch controls
+    gameContainer.addEventListener("mousemove", (e) => {
+      const rect = gameContainer.getBoundingClientRect();
+      basketPosition = ((e.clientX - rect.left) / rect.width) * 100;
+      basket.style.left = basketPosition + "%";
+    });
+    gameContainer.addEventListener("touchmove", (e) => {
+      const rect = gameContainer.getBoundingClientRect();
+      basketPosition = ((e.touches[0].clientX - rect.left) / rect.width) * 100;
+      basket.style.left = basketPosition + "%";
+    });
+
+    // Spawn hearts
+    function spawnHeart() {
+      if (!gameActive) return;
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.innerHTML = "❤️";
+      const x = Math.random() * 90 + 5;
+      heart.style.left = x + "%";
+      heart.style.animationDuration = fallSpeed + "ms";
+      gameContainer.appendChild(heart);
+
+      const checkInterval = setInterval(() => {
+        const heartRect = heart.getBoundingClientRect();
+        const basketRect = basket.getBoundingClientRect();
+        if (
+          heartRect.bottom >= basketRect.top &&
+          heartRect.left >= basketRect.left &&
+          heartRect.right <= basketRect.right
+        ) {
+          score++;
+          scoreDisplay.textContent = "❤️ " + score;
+          popup("+1", heartRect.left, basketRect.top);
+          heart.remove();
+          clearInterval(checkInterval);
+
+          if (score % 10 === 0) nextLevel();
+        }
+      }, 50);
+
+      setTimeout(() => {
+        if (gameContainer.contains(heart)) {
+          heart.remove();
+          clearInterval(checkInterval);
+        }
+      }, fallSpeed);
+
+      setTimeout(spawnHeart, spawnRate);
+    }
+
+    function popup(text, x, y) {
+      const p = document.createElement("div");
+      p.className = "popup";
+      p.textContent = text;
+      p.style.left = x + "px";
+      p.style.top = y + "px";
+      gameContainer.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }
+
+    function nextLevel() {
+      level++;
+      fallSpeed = Math.max(1000, fallSpeed - 400);
+      spawnRate = Math.max(500, spawnRate - 150);
+      levelDisplay.textContent = "⭐ Level " + level;
+      popup("Level Up!", window.innerWidth / 2 - 50, 100);
+    }
+
+    spawnHeart();
+  </script>
+</body>
+</html>
